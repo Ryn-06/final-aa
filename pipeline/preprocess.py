@@ -11,7 +11,6 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-# El orden estricto de las columnas de entrada
 FEATURE_COLUMNS = ["studytime", "failures", "absences", "G1", "G2"]
 TARGET_COLUMN = "riesgo"
 
@@ -19,17 +18,26 @@ TARGET_COLUMN = "riesgo"
 def cargar_datos(ruta_csv: str) -> pd.DataFrame:
     if not os.path.exists(ruta_csv):
         raise FileNotFoundError(f"No se encontró el archivo: {ruta_csv}")
-    return pd.read_csv(ruta_csv, sep=";")
+    
+    df = pd.read_csv(ruta_csv, sep=";", skipinitialspace=True)
+    df.columns = df.columns.str.replace('"', '').str.strip()
+    return df
 
 
 def crear_variable_riesgo(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
-    # 1 si G3 < 10 (Reprobado/Riesgo), 0 si G3 >= 10 (Aprobado/Sin Riesgo)
+    if df["G3"].dtype == object:
+        df["G3"] = df["G3"].astype(str).str.replace('"', '').astype(float)
+    
+    # 1 = EN RIESGO (G3 < 10), 0 = SIN RIESGO (G3 >= 10)
     df[TARGET_COLUMN] = np.where(df["G3"] < 10, 1, 0)
     return df
 
 
 def seleccionar_variables(df: pd.DataFrame) -> pd.DataFrame:
+    for col in FEATURE_COLUMNS:
+        if df[col].dtype == object:
+            df[col] = df[col].astype(str).str.replace('"', '').astype(float)
     return df[FEATURE_COLUMNS + [TARGET_COLUMN]].copy()
 
 
